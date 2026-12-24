@@ -1,0 +1,32 @@
+name: Verify relative module search
+
+on:
+  push:
+    branches:
+      - ci/from-file-relative-module-search
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.24.x', '1.27.x']
+    env:
+      GOMAXPROCS: '2'
+      GOFLAGS: '-p=2'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - run: go test -race ./...
+      - run: GOARCH=386 go test ./...
+        if: matrix.go == '1.27.x'
+      - run: go build ./cmd/gojq
+      - run: make lint
+        if: matrix.go == '1.27.x'
+      - run: test -z "$(gofmt -l cli/cli.go module_loader.go)"
