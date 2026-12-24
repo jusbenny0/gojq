@@ -8934,6 +8934,14 @@
   expected: |
     42
 
+- name: source query from file with relative module search path
+  args:
+    - -n
+    - -f
+    - testdata/from-file-search.jq
+  expected: |
+    43
+
 - name: source query from file with --args
   args:
     - --args

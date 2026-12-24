@@ -57,7 +57,7 @@ func (l *moduleLoader) LoadInitModules() ([]*Query, error) {
 		if err != nil {
 			return nil, err
 		}
-		q, err := parseModule(string(cnt), filepath.Dir(path))
+		q, err := ParseWithFilePath(string(cnt), path)
 		if err != nil {
 			return nil, &queryParseError{path, string(cnt), err}
 		}
@@ -75,7 +75,7 @@ func (l *moduleLoader) LoadModuleWithMeta(name string, meta map[string]any) (*Qu
 	if err != nil {
 		return nil, err
 	}
-	q, err := parseModule(string(cnt), filepath.Dir(path))
+	q, err := ParseWithFilePath(string(cnt), path)
 	if err != nil {
 		return nil, &queryParseError{path, string(cnt), err}
 	}
@@ -144,11 +144,14 @@ func (l *moduleLoader) lookupModule(name, extension string, meta map[string]any)
 	return "", fmt.Errorf("module not found: %q", name)
 }
 
-func parseModule(cnt, dir string) (*Query, error) {
+// ParseWithFilePath parses a query and resolves relative module search paths
+// in its imports against the directory containing path.
+func ParseWithFilePath(cnt, path string) (*Query, error) {
 	q, err := Parse(cnt)
 	if err != nil {
 		return nil, err
 	}
+	dir := filepath.Dir(path)
 	for _, i := range q.Imports {
 		if i.Meta != nil {
 			for _, e := range i.Meta.KeyVals {
