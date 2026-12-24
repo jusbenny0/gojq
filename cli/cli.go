@@ -231,7 +231,12 @@ Usage:
 			}
 		}()
 	}
-	query, err := gojq.Parse(arg)
+	var query *gojq.Query
+	if opts.FromFile {
+		query, err = gojq.ParseWithFilePath(arg, fname)
+	} else {
+		query, err = gojq.Parse(arg)
+	}
 	if err != nil {
 		return &queryParseError{fname, arg, err}
 	}
