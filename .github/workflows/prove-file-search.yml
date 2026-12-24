@@ -1,0 +1,48 @@
+name: Prove relative module search regression
+
+on:
+  push:
+    branches:
+      - ci/from-file-relative-module-search-proof
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GOMAXPROCS: '2'
+      GOFLAGS: '-p=2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+      - name: Run the fixed command from a different directory
+        run: test "$(go run ./cmd/gojq -nf cli/testdata/from-file-search.jq)" = 43
+      - name: Reproduce the test failure with the source files from main
+        run: |
+          git restore --source HEAD~2 -- cli/cli.go module_loader.go
+          if go test -count=1 -run 'TestCliRun/source_query_from_file_with_relative_module_search_path$' ./cli > red.log 2>&1; then
+            cat red.log
+            exit 1
+          fi
+          cat red.log
+          grep -F 'module not found: "m3"' red.log
+      - uses: actions/checkout@v7
+        with:
+          repository: itchyny/gojq
+          ref: 9131882e0e38a188473f0123a7e7797527dae821
+          path: development
+      - name: Reproduce the failure on json-number
+        run: |
+          go -C development build -o "${RUNNER_TEMP}/gojq-development" ./cmd/gojq
+          if "${RUNNER_TEMP}/gojq-development" -nf cli/testdata/from-file-search.jq > development.log 2>&1; then
+            cat development.log
+            exit 1
+          fi
+          cat development.log
+          grep -F 'module not found: "m3"' development.log
